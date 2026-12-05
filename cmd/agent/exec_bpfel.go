@@ -21,13 +21,22 @@ type execEvent struct {
 	Filename [128]uint8
 }
 
+type execOpenStats struct {
+	_     structs.HostLayout
+	Count uint64
+	Comm  [16]uint8
+}
+
 // Names of all BPF objects in the ELF.
 //
 // Used for safe lookups in a Collection or CollectionSpec.
 const (
 	execMapEvents        = "events"
+	execMapOpenCounts    = "open_counts"
 	execProgHandleExecve = "handle_execve"
-	execVarUnused        = "unused"
+	execProgHandleOpenat = "handle_openat"
+	execVarUnusedEvent   = "unused_event"
+	execVarUnusedStats   = "unused_stats"
 )
 
 // loadExec returns the embedded CollectionSpec for exec.
@@ -73,20 +82,23 @@ type execSpecs struct {
 // It can be passed ebpf.CollectionSpec.Assign.
 type execProgramSpecs struct {
 	HandleExecve *ebpf.ProgramSpec `ebpf:"handle_execve"`
+	HandleOpenat *ebpf.ProgramSpec `ebpf:"handle_openat"`
 }
 
 // execMapSpecs contains maps before they are loaded into the kernel.
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type execMapSpecs struct {
-	Events *ebpf.MapSpec `ebpf:"events"`
+	Events     *ebpf.MapSpec `ebpf:"events"`
+	OpenCounts *ebpf.MapSpec `ebpf:"open_counts"`
 }
 
 // execVariableSpecs contains global variables before they are loaded into the kernel.
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type execVariableSpecs struct {
-	Unused *ebpf.VariableSpec `ebpf:"unused"`
+	UnusedEvent *ebpf.VariableSpec `ebpf:"unused_event"`
+	UnusedStats *ebpf.VariableSpec `ebpf:"unused_stats"`
 }
 
 // execObjects contains all objects after they have been loaded into the kernel.
@@ -109,12 +121,14 @@ func (o *execObjects) Close() error {
 //
 // It can be passed to loadExecObjects or ebpf.CollectionSpec.LoadAndAssign.
 type execMaps struct {
-	Events *ebpf.Map `ebpf:"events"`
+	Events     *ebpf.Map `ebpf:"events"`
+	OpenCounts *ebpf.Map `ebpf:"open_counts"`
 }
 
 func (m *execMaps) Close() error {
 	return _ExecClose(
 		m.Events,
+		m.OpenCounts,
 	)
 }
 
@@ -122,7 +136,8 @@ func (m *execMaps) Close() error {
 //
 // It can be passed to loadExecObjects or ebpf.CollectionSpec.LoadAndAssign.
 type execVariables struct {
-	Unused *ebpf.Variable `ebpf:"unused"`
+	UnusedEvent *ebpf.Variable `ebpf:"unused_event"`
+	UnusedStats *ebpf.Variable `ebpf:"unused_stats"`
 }
 
 // execPrograms contains all programs after they have been loaded into the kernel.
@@ -130,11 +145,13 @@ type execVariables struct {
 // It can be passed to loadExecObjects or ebpf.CollectionSpec.LoadAndAssign.
 type execPrograms struct {
 	HandleExecve *ebpf.Program `ebpf:"handle_execve"`
+	HandleOpenat *ebpf.Program `ebpf:"handle_openat"`
 }
 
 func (p *execPrograms) Close() error {
 	return _ExecClose(
 		p.HandleExecve,
+		p.HandleOpenat,
 	)
 }
 

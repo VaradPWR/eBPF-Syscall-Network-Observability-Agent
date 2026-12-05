@@ -10,4 +10,4 @@ build: generate
 	go build -o bin/agent ./cmd/agent
 
 clean:
-	rm -rf bin/ cmd/agent/exec_bpf*.go cmd/agent/exec_bpf*.o
+	rm -rf bin/ cmd/agent/*_bpf*.go cmd/agent/*_bpf*.o
